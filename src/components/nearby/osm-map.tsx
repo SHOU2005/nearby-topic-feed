@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { createPin } from "./pin";
 import type { MapProps } from "./places-map";
 
-export default function OsmMap({ data, selectedId, hoveredId, onSelect }: MapProps) {
+export default function OsmMap({ data, selectedId, hoveredId, onSelect, onMoved }: MapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const markers = useRef(new Map<string, L.Marker>());
@@ -17,12 +17,16 @@ export default function OsmMap({ data, selectedId, hoveredId, onSelect }: MapPro
       maxZoom: 19,
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(instance);
+    instance.on("dragend", () => {
+      const { lat, lng } = instance.getCenter().wrap();
+      onMoved({ lat, lng });
+    });
     map.current = instance;
     return () => {
       instance.remove();
       map.current = null;
     };
-  }, []);
+  }, [onMoved]);
 
   useEffect(() => {
     if (!map.current) return;

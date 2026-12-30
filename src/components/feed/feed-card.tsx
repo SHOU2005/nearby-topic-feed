@@ -22,7 +22,7 @@ export function FeedCard({ item, onTopic }: { item: FeedItem; onTopic: (topic: s
   const compact = item.kind === "link";
   const action = "inline-flex min-h-10 max-w-full items-center gap-1.5 font-semibold text-brand underline-offset-4 hover:underline";
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-white">
+    <article className="overflow-hidden rounded-2xl border border-line bg-surface">
       {!compact && <Media item={item} />}
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-3">

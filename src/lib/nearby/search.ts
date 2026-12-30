@@ -19,6 +19,8 @@ const WHY_BACKUP: Record<FailureKind, string> = {
 export async function searchNearby(input: {
   q: string;
   coords?: Coordinates;
+  /** True when the point is the middle of a map the visitor moved, not where they are. */
+  fromMap?: boolean;
   place?: string;
   allowGoogle: boolean;
 }): Promise<NearbyResponse> {
@@ -31,7 +33,7 @@ export async function searchNearby(input: {
     if (!found) throw new PlaceNotFound(placeText);
     location = found;
   } else if (input.coords) {
-    location = { ...input.coords, label: "Your location" };
+    location = { ...input.coords, label: input.fromMap ? "the middle of the map" : "Your location" };
   } else {
     throw new NeedsLocation();
   }
@@ -41,7 +43,7 @@ export async function searchNearby(input: {
   if (input.allowGoogle) {
     try {
       const places = await searchGoogle(query, location);
-      return { provider: "google", location, searchedFor: query.subject, radiusKm: GOOGLE_RADIUS_M / 1000, places, notices };
+      return { provider: "google", location, searchedFor: query.subject, openNow: query.openNow, radiusKm: GOOGLE_RADIUS_M / 1000, places, notices };
     } catch (error) {
       reason = failureKind(error);
       if (reason !== "not_configured") console.warn("Google Places failed:", reason);
@@ -51,5 +53,5 @@ export async function searchNearby(input: {
   const { places, radiusM } = await searchOsm(query, location);
   notices.push(`${WHY_BACKUP[reason]}, so these come from OpenStreetMap. Some businesses may be missing.`);
   if (query.openNow) notices.push("OpenStreetMap cannot confirm what is open right now. Check the hours before you go.");
-  return { provider: "osm", location, searchedFor: query.subject, radiusKm: radiusM / 1000, places, notices };
+  return { provider: "osm", location, searchedFor: query.subject, openNow: query.openNow, radiusKm: radiusM / 1000, places, notices };
 }

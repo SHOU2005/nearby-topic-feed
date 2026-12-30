@@ -11,7 +11,7 @@ type Props = { data: NearbyResponse; selectedId?: string; onSelect: (id: string)
 export function PlaceList({ data, selectedId, onSelect, onHover }: Props) {
   return (
     <>
-      <ol className="divide-y divide-line border-b border-line max-lg:bg-white">
+      <ol className="divide-y divide-line border-b border-line max-lg:bg-surface">
         {data.places.map((place, index) => (
           <PlaceRow
             key={place.id}
@@ -50,7 +50,7 @@ export function PlaceRow({ place, number, sourceName, selected, onSelect, onHove
   }, [selected]);
 
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
-  const button = "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-sm font-semibold text-brand hover:border-brand";
+  const button = "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-sm font-semibold text-brand hover:border-brand";
   const action = "inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand underline-offset-4 hover:underline";
 
   return (
@@ -65,7 +65,7 @@ export function PlaceRow({ place, number, sourceName, selected, onSelect, onHove
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm">
             {place.rating !== undefined && (
               <span className="inline-flex items-center gap-1 font-semibold">
-                <Star className="size-4 text-[#c77700]" />
+                <Star className="size-4 text-star" />
                 {place.rating.toFixed(1)}
                 <span className="font-normal text-muted">({(place.ratingCount ?? 0).toLocaleString("en")})</span>
               </span>
@@ -91,7 +91,7 @@ export function PlaceRow({ place, number, sourceName, selected, onSelect, onHove
 
 export function PlaceListPlaceholder() {
   return (
-    <div aria-hidden className="divide-y divide-line border-y border-line max-lg:bg-white">
+    <div aria-hidden className="divide-y divide-line border-y border-line max-lg:bg-surface">
       {[0, 1, 2, 3, 4].map((n) => (
         <div key={n} className="flex gap-3 px-4 py-5 motion-safe:animate-pulse lg:px-6">
           <div className="size-7 rounded-full bg-line" />

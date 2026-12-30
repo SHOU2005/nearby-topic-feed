@@ -28,6 +28,7 @@ export type NearbyResponse = {
   location: ResolvedLocation;
   /** What we understood the visitor to be looking for. */
   searchedFor: string;
+  openNow: boolean;
   radiusKm: number;
   places: Place[];
   /** Plain sentences about anything that limits these results. */

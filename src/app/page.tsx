@@ -13,7 +13,7 @@ export default function Home() {
       <ul className="mt-8 grid gap-5 md:grid-cols-2">
         {APPS.map(({ href, title, text, Art }) => (
           <li key={href}>
-            <Link href={href} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white hover:border-brand">
+            <Link href={href} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface hover:border-brand">
               <Art className="aspect-[16/10] w-full" />
               <div className="p-6">
                 <h2 className="font-display text-2xl font-semibold group-hover:text-brand">{title}</h2>

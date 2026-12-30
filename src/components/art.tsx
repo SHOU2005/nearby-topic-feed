@@ -1,7 +1,9 @@
+type Props = React.SVGProps<SVGSVGElement>;
+
 /** Drawn, not a real map: it costs no map loads and shows no made-up places. */
-export function MapArt({ className = "" }: { className?: string }) {
+export function MapArt({ className = "", ...props }: Props) {
   return (
-    <svg aria-hidden viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className={className}>
+    <svg aria-hidden viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className={`art ${className}`} {...props}>
       <rect width="1200" height="800" fill="#e9efe9" />
       <path d="M690-20 1010-20 960 210 720 250Z" fill="#c3e2c4" />
       <path d="M-20 520 210 470 300 650 250 820-20 820Z" fill="#c3e2c4" />
@@ -26,14 +28,14 @@ export function MapArt({ className = "" }: { className?: string }) {
 }
 
 /** Three posts from three platforms falling into one column. */
-export function FeedArt({ className = "" }: { className?: string }) {
+export function FeedArt({ className = "", ...props }: Props) {
   const cards = [
     { x: 330, y: 60, turn: -5, mark: "#563acc", media: "#ddd5f7" },
     { x: 400, y: 300, turn: 2, mark: "#f03", media: "#ffd6df" },
     { x: 350, y: 540, turn: -2, mark: "#0a6cff", media: "#d3e4ff" },
   ];
   return (
-    <svg aria-hidden viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className={className}>
+    <svg aria-hidden viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className={`art ${className}`} {...props}>
       <rect width="1200" height="800" fill="#f3e3c8" />
       {cards.map(({ x, y, turn, mark, media }) => (
         <g key={mark} transform={`translate(${x} ${y}) rotate(${turn} 250 110)`}>

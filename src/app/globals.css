@@ -1,14 +1,47 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+  --paper: #f6f8f7;
+  --surface: #ffffff;
+  --ink: #14231f;
+  --muted: #566660;
+  --line: #dbe3df;
+  --brand: #0b6250;
+  --on-brand: #ffffff;
+  --brand-soft: #dff0ea;
+  --warn: #7a4a00;
+  --warn-soft: #fdf1d8;
+  --star: #c77700;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e1513;
+  --surface: #17211e;
+  --ink: #e9f1ee;
+  --muted: #9fb1aa;
+  --line: #2c3a35;
+  --brand: #63d3b3;
+  --on-brand: #05231b;
+  --brand-soft: #1b3a32;
+  --warn: #f4c878;
+  --warn-soft: #3a2b0e;
+  --star: #f2a93b;
+}
+
 @theme inline {
-  --color-paper: #f6f8f7;
-  --color-ink: #14231f;
-  --color-muted: #566660;
-  --color-line: #dbe3df;
-  --color-brand: #0b6250;
-  --color-brand-soft: #dff0ea;
-  --color-warn: #7a4a00;
-  --color-warn-soft: #fdf1d8;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-star: var(--star);
   --font-sans: var(--font-figtree);
   --font-display: var(--font-serif);
 }
@@ -30,16 +63,17 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  border: 2px solid #fff;
-  background: var(--color-brand);
-  color: #fff;
+  border: 2px solid var(--surface);
+  background: var(--brand);
+  color: var(--on-brand);
   font: 600 12px/1 var(--font-figtree), sans-serif;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 
 .pin[data-active="true"],
 .pin[data-hover="true"] {
-  background: var(--color-ink);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .pin-name {
@@ -51,7 +85,8 @@ body {
   overflow: hidden;
   padding: 7px 10px;
   border-radius: 8px;
-  background: var(--color-ink);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -78,4 +113,53 @@ body {
 
 .leaflet-container {
   font: inherit;
+}
+
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: brightness(0.7) saturate(0.85);
+}
+
+/* The drawings carry light colours, because link previews cannot read variables. */
+[data-theme="dark"] .art [fill="#e9efe9"] {
+  fill: #15211d;
+}
+
+[data-theme="dark"] .art [fill="#c3e2c4"] {
+  fill: #1d3b30;
+}
+
+[data-theme="dark"] .art [fill="#f3e3c8"] {
+  fill: #2d2718;
+}
+
+[data-theme="dark"] .art circle[fill="#fff"] {
+  fill: #15211d;
+}
+
+[data-theme="dark"] .art rect[fill="#fff"] {
+  fill: #17211e;
+}
+
+[data-theme="dark"] .art [fill="#0b6250"] {
+  fill: #63d3b3;
+}
+
+[data-theme="dark"] .art [fill="#14231f"] {
+  fill: #c9d6d1;
+}
+
+[data-theme="dark"] .art [fill="#b9c5c0"] {
+  fill: #5b6d66;
+}
+
+[data-theme="dark"] .art [stroke="#a9d5e6"] {
+  stroke: #1c4458;
+}
+
+[data-theme="dark"] .art [stroke="#fff"] {
+  stroke: #2b3b36;
+}
+
+[data-theme="dark"] .art [stroke="#f4c95d"] {
+  stroke: #8a6c25;
 }

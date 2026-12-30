@@ -3,10 +3,16 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 
-export type Search = { q: string; place: string; lat: string; lng: string };
+export type Search = {
+  q: string;
+  place: string;
+  lat: string;
+  lng: string;
+  /** "map" when the point was picked by moving the map. */
+  from?: string;
+};
 
 const QUICK = ["Pharmacies", "Cafes", "ATMs", "Plumbers"];
-const HERE = "Your location";
 
 function geolocationMessage(error: GeolocationPositionError): string {
   if (error.code === error.PERMISSION_DENIED) return "Location access is blocked. Type an area instead.";
@@ -23,19 +29,20 @@ type Props = {
 
 export function SearchForm({ search, lastArea, onSearch }: Props) {
   const hasCoords = Boolean(search.lat && search.lng);
+  const here = search.from === "map" ? "Map area" : "Your location";
   const [q, setQ] = useState(search.q);
-  const [place, setPlace] = useState(search.place || (hasCoords ? HERE : ""));
+  const [place, setPlace] = useState(search.place || (hasCoords ? here : ""));
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string>();
 
   function submit(text: string) {
-    const area = place.trim() || (lastArea ?? "");
+    const area = place.trim() || (hasCoords ? here : (lastArea ?? ""));
     if (text.trim().length < 2) return setProblem("Type what you are looking for.");
     setProblem(undefined);
     onSearch(
-      area === HERE && hasCoords
+      area === here && hasCoords
         ? { ...search, q: text.trim(), place: "" }
-        : { q: text.trim(), place: area === HERE ? "" : area, lat: "", lng: "" },
+        : { q: text.trim(), place: area, lat: "", lng: "" },
     );
   }
 
@@ -49,7 +56,7 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
         // Four decimals is about 11 m: accurate enough here, and less exact than the raw position.
         const lat = coords.latitude.toFixed(4);
         const lng = coords.longitude.toFixed(4);
-        if (lat === search.lat && lng === search.lng) return setPlace(HERE);
+        if (lat === search.lat && lng === search.lng && !search.from) return setPlace(here);
         onSearch({ q: q.trim(), place: "", lat, lng });
       },
       (failure) => {
@@ -68,7 +75,7 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
           submit(q);
         }}
       >
-        <div className="divide-y divide-line rounded-xl border border-line bg-white focus-within:border-brand">
+        <div className="divide-y divide-line rounded-xl border border-line bg-surface focus-within:border-brand">
           <div className="flex items-center gap-3 pl-3 text-muted">
             <Icon name="search" className="size-5" />
             <input
@@ -80,7 +87,7 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
               placeholder="What do you need?"
               className="h-13 w-full min-w-0 bg-transparent text-base text-ink outline-none placeholder:text-muted"
             />
-            <button type="submit" className="mr-1.5 min-h-10 shrink-0 rounded-lg bg-brand px-4 font-semibold text-white hover:bg-ink">Search</button>
+            <button type="submit" className="mr-1.5 min-h-10 shrink-0 rounded-lg bg-brand px-4 font-semibold text-on-brand hover:bg-ink">Search</button>
           </div>
           <div className="flex items-center gap-3 pl-3 text-muted">
             <Icon name="locate" className="size-5" />
@@ -114,7 +121,7 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
               setQ(label);
               submit(label);
             }}
-            className="min-h-10 shrink-0 rounded-full bg-paper px-3.5 text-sm font-medium hover:bg-brand-soft hover:text-brand aria-pressed:bg-brand aria-pressed:text-white max-lg:bg-white"
+            className="min-h-10 shrink-0 rounded-full bg-paper px-3.5 text-sm font-medium hover:bg-brand-soft hover:text-brand aria-pressed:bg-brand aria-pressed:text-on-brand max-lg:bg-surface"
           >
             {label}
           </button>

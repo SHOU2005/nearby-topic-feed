@@ -8,6 +8,7 @@ const Input = z.object({
   place: z.string().trim().min(2).max(120).optional(),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
+  from: z.literal("map").optional(),
 });
 
 const fail = (status: number, body: NearbyError) =>
@@ -23,12 +24,13 @@ export async function GET(request: Request) {
     return fail(429, { error: "too_many_requests", message: "That was a lot of searches. Wait a minute and try again." });
   }
 
-  const { q, place, lat, lng } = parsed.data;
+  const { q, place, lat, lng, from } = parsed.data;
   try {
     const result = await searchNearby({
       q,
       place,
       coords: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
+      fromMap: from === "map",
       // One visitor should not be able to use up the shared daily Google allowance.
       allowGoogle: allow(`google:${visitor}`, 25, 60 * 60_000),
     });

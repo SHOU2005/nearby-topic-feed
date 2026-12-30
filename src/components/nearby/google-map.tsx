@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Theme } from "@/lib/use-theme";
 import { createPin } from "./pin";
 import type { MapProps } from "./places-map";
 
 /** Only the parts of the Maps JavaScript API used here. */
 type LatLng = { lat: number; lng: number };
-type GMap = { fitBounds(bounds: unknown, padding: number): void; panTo(at: LatLng): void };
+type GMap = {
+  getCenter(): { toJSON(): LatLng };
+  addListener(event: string, handler: () => void): void;
+  fitBounds(bounds: unknown, padding: number): void;
+  panTo(at: LatLng): void;
+};
 type GMarker = { map: GMap | null; zIndex: number; addListener(event: string, handler: () => void): void };
 type Libraries = {
   maps: { Map: new (el: HTMLElement, options: object) => GMap };
@@ -43,7 +49,7 @@ function raise(marker: GMarker, active: boolean) {
   marker.zIndex = active ? 1000 : 0;
 }
 
-export default function GoogleMap({ data, selectedId, hoveredId, onSelect, apiKey }: MapProps & { apiKey: string }) {
+export default function GoogleMap({ data, selectedId, hoveredId, onSelect, onMoved, apiKey, theme }: MapProps & { apiKey: string; theme: Theme }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<GMap>(null);
   const markers = useRef(new Map<string, { marker: GMarker; el: HTMLElement; at: LatLng }>());
@@ -71,7 +77,11 @@ export default function GoogleMap({ data, selectedId, hoveredId, onSelect, apiKe
       if (cancelled || !container.current) return;
       const { lat, lng } = data.location;
       // One map instance for the whole visit, because every new map counts towards the daily limit.
-      map.current ??= new maps.Map(container.current, { center: { lat, lng }, zoom: 14, mapId: "DEMO_MAP_ID", gestureHandling: "greedy", streetViewControl: false, mapTypeControl: false });
+      if (!map.current) {
+        const created = new maps.Map(container.current, { center: { lat, lng }, zoom: 14, mapId: "DEMO_MAP_ID", colorScheme: theme.toUpperCase(), gestureHandling: "greedy", streetViewControl: false, mapTypeControl: false });
+        created.addListener("dragend", () => onMoved(created.getCenter().toJSON()));
+        map.current = created;
+      }
       const bounds = new core.LatLngBounds();
       bounds.extend({ lat, lng });
       const you = document.createElement("div");
@@ -96,7 +106,7 @@ export default function GoogleMap({ data, selectedId, hoveredId, onSelect, apiKe
       created.forEach((item) => (item.map = null));
       pins.clear();
     };
-  }, [data, onSelect, apiKey]);
+  }, [data, onSelect, onMoved, apiKey, theme]);
 
   useEffect(() => {
     for (const [id, { marker, el, at }] of markers.current) {
@@ -119,7 +129,7 @@ export default function GoogleMap({ data, selectedId, hoveredId, onSelect, apiKe
   }, [hoveredId, pinsReady]);
 
   if (failed) {
-    return <p className="grid h-full place-items-center bg-white p-6 text-center text-muted">Google Maps did not load. The list still works.</p>;
+    return <p className="grid h-full place-items-center bg-surface p-6 text-center text-muted">Google Maps did not load. The list still works.</p>;
   }
   return <div ref={container} className="h-full w-full" role="region" aria-label="Map of results" />;
 }

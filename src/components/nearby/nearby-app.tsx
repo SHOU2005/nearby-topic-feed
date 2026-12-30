@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { arrange, type SortBy } from "@/lib/nearby/arrange";
-import type { NearbyResponse } from "@/lib/nearby/types";
+import type { Coordinates, NearbyResponse } from "@/lib/nearby/types";
 import { Icon } from "@/components/icons";
 import { useApi } from "@/lib/use-api";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -28,6 +28,7 @@ export function NearbyApp() {
     place: params.get("place") ?? "",
     lat: params.get("lat") ?? "",
     lng: params.get("lng") ?? "",
+    from: params.get("from") ?? "",
   };
   const [retry, setRetry] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
@@ -36,6 +37,8 @@ export function NearbyApp() {
   /** Phones show the list or the map. The map is first created when someone opens it. */
   const [mapOpen, setMapOpen] = useState(false);
   const [mapUsed, setMapUsed] = useState(false);
+  /** Set when the visitor drags the map, until the next search. */
+  const [moved, setMoved] = useState<Coordinates>();
   const [sortBy, setSortBy] = useState<SortBy | null>(null);
   const [openOnly, setOpenOnly] = useState(false);
 
@@ -51,12 +54,20 @@ export function NearbyApp() {
     [shown, sortBy, openOnly],
   );
 
-  function run(next: Search) {
+  function run(next: Search, keepMap = false) {
     setSelectedId(undefined);
     setHoveredId(undefined);
-    setMapOpen(false);
-    if (JSON.stringify(next) === JSON.stringify(search)) setRetry((n) => n + 1);
+    setMoved(undefined);
+    setMapOpen(keepMap);
+    if (JSON.stringify({ ...search, ...next, from: next.from ?? "" }) === JSON.stringify(search)) setRetry((n) => n + 1);
     else writeUrl(next);
+  }
+
+  function searchThisArea() {
+    if (!moved || !shown) return;
+    // The understood request, because "biryani in Gachibowli" would jump back to Gachibowli.
+    const q = shown.openNow ? `${shown.searchedFor} open now` : shown.searchedFor;
+    run({ q, place: "", lat: moved.lat.toFixed(4), lng: moved.lng.toFixed(4), from: "map" }, true);
   }
 
   function openMap() {
@@ -73,7 +84,7 @@ export function NearbyApp() {
 
   return (
     <main className="flex flex-1 flex-col lg:grid lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:grid-cols-[28rem_minmax(0,1fr)]">
-      <div className="lg:overflow-y-auto lg:border-r lg:border-line lg:bg-white">
+      <div className="lg:overflow-y-auto lg:border-r lg:border-line lg:bg-surface">
         <div className="px-4 py-5 lg:px-6">
           <h1 className="sr-only">Nearby</h1>
           {/* A new URL resets the text boxes, for example after pressing Back. */}
@@ -127,27 +138,32 @@ export function NearbyApp() {
       </div>
 
       {data && visible && visible.places.length > 0 && !mapOpen && (
-        <button type="button" onClick={openMap} className="fixed bottom-5 left-1/2 z-30 flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-white shadow-lg lg:hidden">
+        <button type="button" onClick={openMap} className="fixed bottom-5 left-1/2 z-30 flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper shadow-lg lg:hidden">
           <Icon name="map" className="size-5" /> Map
         </button>
       )}
 
       {/* Hidden with visibility, not display, so the map keeps its size and can fit new results. */}
-      <div className={`max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:bg-white ${mapOpen ? "" : "max-lg:invisible"}`}>
+      <div className={`relative max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:bg-surface ${mapOpen ? "" : "max-lg:invisible"}`}>
         {visible && (isWide || mapUsed) && (
           <div className={`h-full transition-opacity ${loading || error ? "opacity-50" : ""}`}>
-            <PlacesMap data={visible} selectedId={selectedId} hoveredId={hoveredId} onSelect={setSelectedId} />
+            <PlacesMap data={visible} selectedId={selectedId} hoveredId={hoveredId} onSelect={setSelectedId} onMoved={setMoved} />
           </div>
+        )}
+        {moved && !loading && (
+          <button type="button" onClick={searchThisArea} className="absolute top-4 left-1/2 z-10 flex h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-surface px-5 font-semibold text-brand shadow-lg hover:bg-brand-soft">
+            <Icon name="search" /> Search this area
+          </button>
         )}
         {!visible && !loading && <div className="hidden h-full lg:block"><Intro onSearch={run} /></div>}
 
         {mapOpen && visible && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 grid justify-items-center gap-3 p-4 pb-8 lg:hidden">
-            <button type="button" onClick={() => setMapOpen(false)} className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-white shadow-lg">
+            <button type="button" onClick={() => setMapOpen(false)} className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper shadow-lg">
               <Icon name="list" className="size-5" /> List
             </button>
             {selectedIndex >= 0 && (
-              <ul className="pointer-events-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-lg">
+              <ul className="pointer-events-auto w-full max-w-lg overflow-hidden rounded-2xl bg-surface shadow-lg">
                 <PlaceRow
                   place={visible.places[selectedIndex]}
                   number={selectedIndex + 1}
@@ -169,7 +185,7 @@ function Toggle({ on, ...props }: { on: boolean } & React.ComponentProps<"button
     <button
       type="button"
       aria-pressed={on}
-      className="min-h-10 rounded-full border border-line bg-white px-4 font-medium hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
+      className="min-h-10 rounded-full border border-line bg-surface px-4 font-medium hover:border-brand aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
       {...props}
     />
   );

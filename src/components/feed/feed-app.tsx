@@ -75,7 +75,7 @@ function Feed({ topics }: { topics: string[] }) {
           }}
         >
           <label htmlFor="topic" className="font-semibold">Follow a topic</label>
-          <div className="mt-2 flex items-center rounded-xl border border-line bg-white pr-1 pl-3 focus-within:border-brand">
+          <div className="mt-2 flex items-center rounded-xl border border-line bg-surface pr-1 pl-3 focus-within:border-brand">
             <input
               id="topic"
               value={draft}
@@ -88,14 +88,14 @@ function Feed({ topics }: { topics: string[] }) {
               placeholder="Latest AI updates"
               className="h-12 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-muted"
             />
-            <button type="submit" className="min-h-10 shrink-0 rounded-lg bg-brand px-4 font-semibold text-white hover:bg-ink">Add</button>
+            <button type="submit" className="min-h-10 shrink-0 rounded-lg bg-brand px-4 font-semibold text-on-brand hover:bg-ink">Add</button>
           </div>
         </form>
         {hint && <p role="alert" className="mt-2 text-sm text-warn">{hint}</p>}
 
         <ul aria-label="Topics in this feed" className="mt-3 flex flex-wrap gap-2">
           {topics.map((topic) => (
-            <li key={topic} className="flex min-h-10 items-center rounded-full bg-brand pl-4 font-medium text-white">
+            <li key={topic} className="flex min-h-10 items-center rounded-full bg-brand pl-4 font-medium text-on-brand">
               {display(topic)}
               {topics.length > 1 ? (
                 <button type="button" aria-label={`Remove ${topic}`} onClick={() => setTopics(topics.filter((t) => t !== topic))} className="grid size-10 place-items-center rounded-full hover:bg-ink">
@@ -110,7 +110,7 @@ function Feed({ topics }: { topics: string[] }) {
         {related.length > 0 && (
           <Suggestions title="Often mentioned with it">
             {related.map((topic) => (
-              <button key={topic} type="button" onClick={() => add(topic)} aria-label={`Add ${topic}`} className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-line bg-white pr-4 pl-3 text-sm font-medium hover:border-brand hover:text-brand">
+              <button key={topic} type="button" onClick={() => add(topic)} aria-label={`Add ${topic}`} className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-line bg-surface pr-4 pl-3 text-sm font-medium hover:border-brand hover:text-brand">
                 <Icon name="plus" className="size-3.5" /> #{topic}
               </button>
             ))}
@@ -161,7 +161,7 @@ function Feed({ topics }: { topics: string[] }) {
         <div className="mt-5">
           {loading && <Placeholder />}
           {data && items.length === 0 && (
-            <p className="rounded-xl border border-line bg-white p-6 text-muted">Nothing from the last 7 days matches. Try a broader topic, or a single word.</p>
+            <p className="rounded-xl border border-line bg-surface p-6 text-muted">Nothing from the last 7 days matches. Try a broader topic, or a single word.</p>
           )}
           <ol className="space-y-4">
             {items.slice(0, shown).map((item) => (
@@ -169,7 +169,7 @@ function Feed({ topics }: { topics: string[] }) {
             ))}
           </ol>
           {hasMore && (
-            <button ref={more} type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-6 h-12 w-full rounded-xl border border-line bg-white font-semibold text-brand hover:bg-brand-soft">
+            <button ref={more} type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-6 h-12 w-full rounded-xl border border-line bg-surface font-semibold text-brand hover:bg-brand-soft">
               Show more
             </button>
           )}
@@ -207,7 +207,7 @@ function Placeholder() {
   return (
     <div aria-hidden className="space-y-4">
       {[0, 1].map((n) => (
-        <div key={n} className="overflow-hidden rounded-xl border border-line bg-white motion-safe:animate-pulse">
+        <div key={n} className="overflow-hidden rounded-xl border border-line bg-surface motion-safe:animate-pulse">
           <div className="aspect-video bg-line" />
           <div className="space-y-3 p-5">
             <div className="h-4 w-1/3 rounded bg-line" />
