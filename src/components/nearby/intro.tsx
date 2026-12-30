@@ -1,3 +1,4 @@
+import { MapArt } from "@/components/art";
 import { Icon } from "@/components/icons";
 import type { Search } from "./search-form";
 
@@ -9,15 +10,15 @@ const EXAMPLES = [
 
 export function Intro({ onSearch }: { onSearch: (search: Search) => void }) {
   return (
-    <div className="grid h-full content-center bg-brand-soft px-4 py-10 lg:px-16">
-      <div className="max-w-xl">
-        <p className="font-display text-4xl leading-tight font-semibold text-balance lg:text-5xl">Find what you need, nearby.</p>
-        <p className="mt-3 text-lg text-muted">Say it the way you would ask a neighbour. Every result is a real business, looked up as you search.</p>
-        <h2 className="mt-8 font-semibold">Try one</h2>
-        <ul className="mt-2 divide-y divide-brand/15 border-y border-brand/15">
+    <div className="relative grid h-full content-end overflow-hidden px-4 pt-36 pb-4 lg:p-10">
+      <MapArt className="absolute inset-0 h-full w-full" />
+      <div className="relative max-w-xl rounded-2xl bg-white p-5 lg:p-8">
+        <p className="font-display text-3xl leading-tight font-semibold text-balance lg:text-5xl">Find what you need, nearby.</p>
+        <p className="mt-2 text-muted lg:text-lg">Say it the way you would ask a neighbour. Every result is a real business, looked up as you search.</p>
+        <ul aria-label="Example searches" className="mt-4 divide-y divide-line border-t border-line">
           {EXAMPLES.map((q) => (
             <li key={q}>
-              <button type="button" onClick={() => onSearch({ q, place: "", lat: "", lng: "" })} className="flex min-h-14 w-full items-center gap-3 text-left text-lg font-medium text-brand hover:text-ink">
+              <button type="button" onClick={() => onSearch({ q, place: "", lat: "", lng: "" })} className="flex min-h-13 w-full items-center gap-3 text-left font-semibold text-brand hover:text-ink">
                 <Icon name="search" className="size-5" /> {q}
               </button>
             </li>

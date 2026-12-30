@@ -3,18 +3,11 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import type { FeedItem } from "@/lib/feed/types";
+import { timeAgo } from "@/lib/time";
+import { RichText } from "./rich-text";
 import { SOURCE_NAMES, SourceMark } from "./sources";
 
 const KIND_NAMES: Record<FeedItem["kind"], string> = { video: "Video", image: "Image", post: "Post", link: "Link" };
-
-function timeAgo(iso: string): string {
-  const minutes = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60_000));
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  const days = Math.round(hours / 24);
-  return days === 1 ? "1 day ago" : `${days} days ago`;
-}
 
 function clock(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -23,13 +16,13 @@ function clock(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
-export function FeedCard({ item }: { item: FeedItem }) {
+export function FeedCard({ item, onTopic }: { item: FeedItem; onTopic: (topic: string) => void }) {
   const source = SOURCE_NAMES[item.source];
   // Links get a small picture beside the text. Videos and photos are the content, so they lead.
   const compact = item.kind === "link";
   const action = "inline-flex min-h-10 max-w-full items-center gap-1.5 font-semibold text-brand underline-offset-4 hover:underline";
   return (
-    <article className="overflow-hidden rounded-xl border border-line bg-white">
+    <article className="overflow-hidden rounded-2xl border border-line bg-white">
       {!compact && <Media item={item} />}
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-3">
@@ -47,7 +40,7 @@ export function FeedCard({ item }: { item: FeedItem }) {
         <div className="mt-3 flex gap-4">
           <div className="min-w-0 flex-1">
             {item.title && <h2 className="font-display text-xl leading-snug font-semibold break-words">{item.title}</h2>}
-            {item.text && <p className={`break-words whitespace-pre-line ${item.title ? "mt-1.5 line-clamp-2 text-muted" : "line-clamp-6"}`}>{item.text}</p>}
+            {item.text && <p className={`break-words whitespace-pre-line ${item.title ? "mt-1.5 line-clamp-2 text-muted" : "line-clamp-6 text-lg leading-relaxed"}`}><RichText text={item.text.replace(/\n\s*\n/g, "\n")} onTopic={onTopic} /></p>}
           </div>
           {compact && item.image && <Thumbnail url={item.image.url} />}
         </div>

@@ -4,12 +4,15 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { arrange, type SortBy } from "@/lib/nearby/arrange";
 import type { NearbyResponse } from "@/lib/nearby/types";
+import { Icon } from "@/components/icons";
 import { useApi } from "@/lib/use-api";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { Intro } from "./intro";
-import { PlaceList, PlaceListPlaceholder } from "./place-list";
+import { PlaceList, PlaceListPlaceholder, PlaceRow } from "./place-list";
 import { PlacesMap } from "./places-map";
 import { SearchForm, type Search } from "./search-form";
+
+const WIDE = "(min-width: 64rem)";
 
 /** The URL holds the search, so a result can be shared, reloaded and reached with Back. */
 function writeUrl(search: Search) {
@@ -28,6 +31,11 @@ export function NearbyApp() {
   };
   const [retry, setRetry] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
+  const [hoveredId, setHoveredId] = useState<string>();
+  const isWide = useMediaQuery(WIDE);
+  /** Phones show the list or the map. The map is first created when someone opens it. */
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapUsed, setMapUsed] = useState(false);
   const [sortBy, setSortBy] = useState<SortBy | null>(null);
   const [openOnly, setOpenOnly] = useState(false);
 
@@ -45,12 +53,26 @@ export function NearbyApp() {
 
   function run(next: Search) {
     setSelectedId(undefined);
+    setHoveredId(undefined);
+    setMapOpen(false);
     if (JSON.stringify(next) === JSON.stringify(search)) setRetry((n) => n + 1);
     else writeUrl(next);
   }
 
+  function openMap() {
+    setMapUsed(true);
+    setMapOpen(true);
+  }
+
+  function selectFromList(id: string) {
+    setSelectedId(id);
+    if (!isWide) openMap();
+  }
+
+  const selectedIndex = visible?.places.findIndex((p) => p.id === selectedId) ?? -1;
+
   return (
-    <main className="flex-1 lg:grid lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:grid-cols-[28rem_minmax(0,1fr)]">
+    <main className="flex flex-1 flex-col lg:grid lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:grid-cols-[28rem_minmax(0,1fr)]">
       <div className="lg:overflow-y-auto lg:border-r lg:border-line lg:bg-white">
         <div className="px-4 py-5 lg:px-6">
           <h1 className="sr-only">Nearby</h1>
@@ -70,13 +92,7 @@ export function NearbyApp() {
             </div>
           )}
 
-          {!search.q && <div className="lg:hidden"><Intro onSearch={run} /></div>}
-          {search.q && visible && !error && (
-            <div className="mx-4 mb-5 h-64 overflow-hidden rounded-xl border border-line sm:h-80 lg:hidden">
-              <MapSlot visible={visible} loading={loading} selectedId={selectedId} onSelect={setSelectedId} wide={false} />
-            </div>
-          )}
-
+          {!search.q && <div className="border-t border-line lg:hidden"><Intro onSearch={run} /></div>}
           {loading && <PlaceListPlaceholder />}
 
           {data && visible && (
@@ -98,7 +114,7 @@ export function NearbyApp() {
                 )}
               </div>
               {visible.places.length > 0 ? (
-                <PlaceList data={visible} selectedId={selectedId} onSelect={setSelectedId} />
+                <PlaceList data={visible} selectedId={selectedId} onSelect={selectFromList} onHover={setHoveredId} />
               ) : (
                 <div className="px-4 py-6 lg:px-6">
                   <p className="font-semibold">{data.places.length > 0 ? "None of these are open right now." : "Nothing found here."}</p>
@@ -110,33 +126,41 @@ export function NearbyApp() {
         </section>
       </div>
 
-      <div className="hidden lg:block">
-        {visible ? (
-          <MapSlot visible={visible} loading={loading || Boolean(error)} selectedId={selectedId} onSelect={setSelectedId} wide />
-        ) : (
-          !loading && <Intro onSearch={run} />
+      {data && visible && visible.places.length > 0 && !mapOpen && (
+        <button type="button" onClick={openMap} className="fixed bottom-5 left-1/2 z-30 flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-white shadow-lg lg:hidden">
+          <Icon name="map" className="size-5" /> Map
+        </button>
+      )}
+
+      {/* Hidden with visibility, not display, so the map keeps its size and can fit new results. */}
+      <div className={`max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:bg-white ${mapOpen ? "" : "max-lg:invisible"}`}>
+        {visible && (isWide || mapUsed) && (
+          <div className={`h-full transition-opacity ${loading || error ? "opacity-50" : ""}`}>
+            <PlacesMap data={visible} selectedId={selectedId} hoveredId={hoveredId} onSelect={setSelectedId} />
+          </div>
+        )}
+        {!visible && !loading && <div className="hidden h-full lg:block"><Intro onSearch={run} /></div>}
+
+        {mapOpen && visible && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 grid justify-items-center gap-3 p-4 pb-8 lg:hidden">
+            <button type="button" onClick={() => setMapOpen(false)} className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-white shadow-lg">
+              <Icon name="list" className="size-5" /> List
+            </button>
+            {selectedIndex >= 0 && (
+              <ul className="pointer-events-auto w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-lg">
+                <PlaceRow
+                  place={visible.places[selectedIndex]}
+                  number={selectedIndex + 1}
+                  sourceName={visible.provider === "google" ? "Google Maps" : "OpenStreetMap"}
+                  selected={false}
+                  onSelect={() => setMapOpen(false)}
+                />
+              </ul>
+            )}
+          </div>
         )}
       </div>
     </main>
-  );
-}
-
-const WIDE = "(min-width: 64rem)";
-
-/** Phone and desktop show the map in different places. Only the visible one is created. */
-function MapSlot({ visible, loading, wide, ...rest }: {
-  visible: NearbyResponse;
-  loading: boolean;
-  wide: boolean;
-  selectedId?: string;
-  onSelect: (id: string) => void;
-}) {
-  const isWide = useMediaQuery(WIDE);
-  if (isWide !== wide) return null;
-  return (
-    <div className={`h-full transition-opacity ${loading ? "opacity-50" : ""}`}>
-      <PlacesMap data={visible} {...rest} />
-    </div>
   );
 }
 

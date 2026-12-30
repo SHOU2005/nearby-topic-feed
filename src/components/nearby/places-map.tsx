@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import type { NearbyResponse } from "@/lib/nearby/types";
 
-export type MapProps = { data: NearbyResponse; selectedId?: string; onSelect: (id: string) => void };
+export type MapProps = { data: NearbyResponse; selectedId?: string; hoveredId?: string; onSelect: (id: string) => void };
 
 const OsmMap = dynamic(() => import("./osm-map"), { ssr: false });
 const GoogleMap = dynamic(() => import("./google-map"), { ssr: false });

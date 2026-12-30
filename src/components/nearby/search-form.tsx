@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons";
 
 export type Search = { q: string; place: string; lat: string; lng: string };
 
-const QUICK = ["Pharmacies", "Cafes", "Groceries", "ATMs", "Hospitals", "Plumbers"];
+const QUICK = ["Pharmacies", "Cafes", "ATMs", "Plumbers"];
 const HERE = "Your location";
 
 function geolocationMessage(error: GeolocationPositionError): string {
@@ -69,10 +69,10 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
         }}
       >
         <div className="divide-y divide-line rounded-xl border border-line bg-white focus-within:border-brand">
-          <label className="flex items-center gap-3 px-3 text-muted">
+          <div className="flex items-center gap-3 pl-3 text-muted">
             <Icon name="search" className="size-5" />
-            <span className="sr-only">What do you need?</span>
             <input
+              aria-label="What do you need?"
               value={q}
               onChange={(event) => setQ(event.target.value)}
               maxLength={120}
@@ -80,7 +80,8 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
               placeholder="What do you need?"
               className="h-13 w-full min-w-0 bg-transparent text-base text-ink outline-none placeholder:text-muted"
             />
-          </label>
+            <button type="submit" className="mr-1.5 min-h-10 shrink-0 rounded-lg bg-brand px-4 font-semibold text-white hover:bg-ink">Search</button>
+          </div>
           <div className="flex items-center gap-3 pl-3 text-muted">
             <Icon name="locate" className="size-5" />
             <input
@@ -99,12 +100,11 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
             </button>
           </div>
         </div>
-        <button type="submit" className="mt-3 h-12 w-full rounded-xl bg-brand font-semibold text-white hover:bg-ink">Search</button>
       </form>
 
       {problem && <p role="alert" className="mt-3 rounded-lg bg-warn-soft px-4 py-3 text-warn">{problem}</p>}
 
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Common searches">
+      <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-0.5 lg:-mx-6 lg:px-6" role="group" aria-label="Common searches">
         {QUICK.map((label) => (
           <button
             key={label}
@@ -114,7 +114,7 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
               setQ(label);
               submit(label);
             }}
-            className="min-h-10 rounded-full bg-paper px-4 text-sm font-medium hover:bg-brand-soft hover:text-brand aria-pressed:bg-brand aria-pressed:text-white max-lg:bg-white"
+            className="min-h-10 shrink-0 rounded-full bg-paper px-3.5 text-sm font-medium hover:bg-brand-soft hover:text-brand aria-pressed:bg-brand aria-pressed:text-white max-lg:bg-white"
           >
             {label}
           </button>

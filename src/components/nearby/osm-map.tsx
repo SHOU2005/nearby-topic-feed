@@ -3,15 +3,16 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
+import { createPin } from "./pin";
 import type { MapProps } from "./places-map";
 
-export default function OsmMap({ data, selectedId, onSelect }: MapProps) {
+export default function OsmMap({ data, selectedId, hoveredId, onSelect }: MapProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const markers = useRef(new Map<string, L.Marker>());
 
   useEffect(() => {
-    const instance = L.map(container.current!, { scrollWheelZoom: false });
+    const instance = L.map(container.current!);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -35,7 +36,7 @@ export default function OsmMap({ data, selectedId, onSelect }: MapProps) {
     }).addTo(layer);
     places.forEach((place, index) => {
       const marker = L.marker([place.lat, place.lng], {
-        icon: L.divIcon({ className: "", html: `<div class="pin">${index + 1}</div>`, iconSize: [28, 28] }),
+        icon: L.divIcon({ className: "", html: createPin(index + 1, place.name), iconSize: [28, 28] }),
         title: place.name,
         alt: place.name,
       });
@@ -57,6 +58,12 @@ export default function OsmMap({ data, selectedId, onSelect }: MapProps) {
       if (active) map.current?.panTo(marker.getLatLng());
     }
   }, [selectedId, data]);
+
+  useEffect(() => {
+    const el = hoveredId ? markers.current.get(hoveredId)?.getElement()?.querySelector(".pin") : null;
+    el?.setAttribute("data-hover", "true");
+    return () => el?.removeAttribute("data-hover");
+  }, [hoveredId, data]);
 
   return <div ref={container} className="isolate h-full w-full" role="region" aria-label="Map of results" />;
 }

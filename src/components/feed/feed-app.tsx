@@ -1,10 +1,12 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { relatedTopics } from "@/lib/feed/related";
 import { MAX_TOPICS, parseTopics } from "@/lib/feed/topics";
 import { SOURCES, type FeedResponse, type Source } from "@/lib/feed/types";
+import { timeAgo } from "@/lib/time";
 import { useApi } from "@/lib/use-api";
 import { FeedCard } from "./feed-card";
 import { SOURCE_NAMES, SourceMark, WHY_MISSING } from "./sources";
@@ -48,6 +50,19 @@ function Feed({ topics }: { topics: string[] }) {
 
   const items = data?.items.filter((item) => !only || item.source === only) ?? [];
   const missing = data?.sources.filter((s) => !s.ok) ?? [];
+  const related = useMemo(() => relatedTopics(data?.items ?? [], topics), [data, topics]);
+  const checked = data?.sources.flatMap((s) => (s.ok ? [s.fetchedAt] : [])).sort()[0];
+  const hasMore = items.length > shown;
+
+  // Loads the next posts before the reader reaches the end. The button still works without it.
+  const more = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!hasMore || !more.current) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setShown((n) => n + PAGE), { rootMargin: "800px" });
+    observer.observe(more.current);
+    return () => observer.disconnect();
+  }, [hasMore, shown]);
+
   const inFeed = (source: Source) => data?.items.filter((item) => item.source === source).length;
 
   return (
@@ -92,14 +107,22 @@ function Feed({ topics }: { topics: string[] }) {
             </li>
           ))}
         </ul>
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-muted">
-          Or switch to
+        {related.length > 0 && (
+          <Suggestions title="Often mentioned with it">
+            {related.map((topic) => (
+              <button key={topic} type="button" onClick={() => add(topic)} aria-label={`Add ${topic}`} className="flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-line bg-white pr-4 pl-3 text-sm font-medium hover:border-brand hover:text-brand">
+                <Icon name="plus" className="size-3.5" /> #{topic}
+              </button>
+            ))}
+          </Suggestions>
+        )}
+        <Suggestions title="Start a new feed">
           {IDEAS.filter((idea) => !topics.includes(idea)).map((idea) => (
-            <button key={idea} type="button" onClick={() => setTopics([idea])} className="min-h-10 font-semibold text-brand underline-offset-4 hover:underline">{display(idea)}</button>
+            <button key={idea} type="button" onClick={() => setTopics([idea])} className="min-h-10 shrink-0 pr-2 text-sm font-semibold text-brand underline-offset-4 hover:underline">{display(idea)}</button>
           ))}
-        </p>
+        </Suggestions>
 
-        <div role="group" aria-label="Show posts from" className="mt-4 border-y border-line py-3 max-lg:-mx-4 max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-4">
+        <div role="group" aria-label="Show posts from" className="mt-4 border-y border-line py-3 no-scrollbar max-lg:-mx-4 max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-4">
           <SourceButton active={!only} onClick={() => filter(null)} count={data?.items.length}>All sources</SourceButton>
           {SOURCES.map((source) => (
             <SourceButton key={source} active={only === source} count={inFeed(source)} disabled={inFeed(source) === 0} onClick={() => filter(source)}>
@@ -119,7 +142,7 @@ function Feed({ topics }: { topics: string[] }) {
             <Icon name="refresh" className="size-5" />
           </button>
         </div>
-        <p className="mt-1 text-muted">From the last 7 days, newest first, with sources taking turns.</p>
+        <p className="mt-1 text-muted">From the last 7 days, newest first, with sources taking turns.{checked && ` Checked ${timeAgo(checked)}.`}</p>
         <p role="status" className="sr-only">{loading ? "Loading posts" : `${items.length} posts`}</p>
 
         {missing.length > 0 && (
@@ -142,17 +165,27 @@ function Feed({ topics }: { topics: string[] }) {
           )}
           <ol className="space-y-4">
             {items.slice(0, shown).map((item) => (
-              <li key={item.id}><FeedCard item={item} /></li>
+              <li key={item.id}><FeedCard item={item} onTopic={(topic) => setTopics([topic])} /></li>
             ))}
           </ol>
-          {items.length > shown && (
-            <button type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-6 h-12 w-full rounded-xl border border-line bg-white font-semibold text-brand hover:bg-brand-soft">
+          {hasMore && (
+            <button ref={more} type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-6 h-12 w-full rounded-xl border border-line bg-white font-semibold text-brand hover:bg-brand-soft">
               Show more
             </button>
           )}
+          {data && items.length > 0 && !hasMore && <p className="py-8 text-center text-muted">You are up to date.</p>}
         </div>
       </section>
     </main>
+  );
+}
+
+function Suggestions({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-4">
+      <h2 className="text-sm text-muted">{title}</h2>
+      <div className="no-scrollbar mt-1.5 flex gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 lg:flex-wrap">{children}</div>
+    </div>
   );
 }
 

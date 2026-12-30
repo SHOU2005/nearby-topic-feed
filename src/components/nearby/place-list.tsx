@@ -6,9 +6,9 @@ import type { NearbyResponse, Place } from "@/lib/nearby/types";
 
 const distance = (m: number) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km`);
 
-type Props = { data: NearbyResponse; selectedId?: string; onSelect: (id: string) => void };
+type Props = { data: NearbyResponse; selectedId?: string; onSelect: (id: string) => void; onHover: (id?: string) => void };
 
-export function PlaceList({ data, selectedId, onSelect }: Props) {
+export function PlaceList({ data, selectedId, onSelect, onHover }: Props) {
   return (
     <>
       <ol className="divide-y divide-line border-b border-line max-lg:bg-white">
@@ -20,6 +20,7 @@ export function PlaceList({ data, selectedId, onSelect }: Props) {
             sourceName={data.provider === "google" ? "Google Maps" : "OpenStreetMap"}
             selected={place.id === selectedId}
             onSelect={() => onSelect(place.id)}
+            onHover={(over) => onHover(over ? place.id : undefined)}
           />
         ))}
       </ol>
@@ -35,12 +36,13 @@ export function PlaceList({ data, selectedId, onSelect }: Props) {
   );
 }
 
-function PlaceRow({ place, number, sourceName, selected, onSelect }: {
+export function PlaceRow({ place, number, sourceName, selected, onSelect, onHover }: {
   place: Place;
   number: number;
   sourceName: string;
   selected: boolean;
   onSelect: () => void;
+  onHover?: (over: boolean) => void;
 }) {
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -48,10 +50,11 @@ function PlaceRow({ place, number, sourceName, selected, onSelect }: {
   }, [selected]);
 
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
+  const button = "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-sm font-semibold text-brand hover:border-brand";
   const action = "inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand underline-offset-4 hover:underline";
 
   return (
-    <li ref={row} className={selected ? "bg-brand-soft" : "hover:bg-paper"}>
+    <li ref={row} onMouseEnter={() => onHover?.(true)} onMouseLeave={() => onHover?.(false)} className={selected ? "bg-brand-soft" : "hover:bg-paper"}>
       <button type="button" onClick={onSelect} aria-pressed={selected} className="flex w-full gap-3 px-4 pt-4 text-left lg:px-6">
         <span aria-hidden className="pin mt-0.5 shrink-0" data-active={selected}>{number}</span>
         <span className="min-w-0 flex-1">
@@ -76,9 +79,9 @@ function PlaceRow({ place, number, sourceName, selected, onSelect }: {
           {place.address && <span className="mt-1 line-clamp-2 text-sm text-muted">{place.address}</span>}
         </span>
       </button>
-      <div className="flex flex-wrap gap-x-5 px-4 pb-3 pl-14 lg:pl-16">
-        <a className={action} href={directions} target="_blank" rel="noreferrer"><Icon name="directions" /> Directions</a>
-        {place.phone && <a className={action} href={`tel:${place.phone.split(";")[0].replace(/[^\d+]/g, "")}`}><Icon name="phone" /> Call</a>}
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-4 lg:gap-x-4 lg:pl-16">
+        <a className={button} href={directions} target="_blank" rel="noreferrer"><Icon name="directions" /> Directions</a>
+        {place.phone && <a className={`${button} -ml-1`} href={`tel:${place.phone.split(";")[0].replace(/[^\d+]/g, "")}`}><Icon name="phone" /> Call</a>}
         {place.website && <a className={action} href={place.website} target="_blank" rel="noreferrer">Website</a>}
         <a className={action} href={place.sourceUrl} target="_blank" rel="noreferrer">{sourceName}</a>
       </div>

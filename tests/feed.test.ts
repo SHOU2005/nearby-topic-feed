@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { toItems as fromBluesky } from "@/lib/feed/bluesky";
 import { toItems as fromMastodon } from "@/lib/feed/mastodon";
 import { mergeFeeds } from "@/lib/feed/merge";
+import { relatedTopics } from "@/lib/feed/related";
 import { htmlToText, isoDurationToSeconds, mentions, truncate } from "@/lib/feed/text";
 import { parseTopics } from "@/lib/feed/topics";
 import type { FeedItem, Source } from "@/lib/feed/types";
@@ -12,6 +13,17 @@ const now = Date.parse("2026-12-30T12:00:00Z");
 const item = (source: Source, id: string, hoursAgo: number, extra: Partial<FeedItem> = {}): FeedItem => ({
   id: `${source}:${id}`, source, kind: "post", text: id, creator: { name: `${source}-${id}` }, url: `https://example.com/${id}`,
   publishedAt: new Date(now - hoursAgo * 3_600_000).toISOString(), ...extra,
+});
+
+describe("relatedTopics", () => {
+  it("needs two people, and skips current, reach and YouTube tags", () => {
+    const post = (id: string, text: string, source: Source = "mastodon") => item(source, id, 1, { text });
+    const items = [
+      post("a", "#AI #LLM #viral"), post("b", "#llm #robots #viral"), post("c", "#Robots #LLM #2027"),
+      post("d", "#alone #alone #2027"), post("e", "#gadgets", "youtube"), post("f", "#gadgets"),
+    ];
+    expect(relatedTopics(items, ["ai"])).toEqual(["llm", "robots"]);
+  });
 });
 
 describe("parseTopics", () => {

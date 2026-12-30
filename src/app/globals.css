@@ -24,6 +24,7 @@ body {
 }
 
 .pin {
+  position: relative;
   display: grid;
   place-items: center;
   width: 28px;
@@ -36,9 +37,34 @@ body {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
 }
 
-.pin[data-active="true"] {
+.pin[data-active="true"],
+.pin[data-hover="true"] {
   background: var(--color-ink);
-  transform: scale(1.2);
+}
+
+.pin-name {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  max-width: 220px;
+  overflow: hidden;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.pin[data-active="true"] > .pin-name,
+.pin[data-hover="true"] > .pin-name {
+  display: block;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
 }
 
 .pin-you {
