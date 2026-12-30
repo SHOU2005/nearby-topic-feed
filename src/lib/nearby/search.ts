@@ -10,7 +10,7 @@ export class NeedsLocation extends Error {}
 
 const WHY_BACKUP: Record<FailureKind, string> = {
   not_configured: "Google Places is not set up on this server",
-  rate_limited: "The free Google Places limit for today is used up",
+  rate_limited: "The free Google Places limit is used up for now",
   denied: "Google Places refused the request",
   timeout: "Google Places took too long to answer",
   unavailable: "Google Places is not responding",
