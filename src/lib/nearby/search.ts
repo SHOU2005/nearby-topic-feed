@@ -1,0 +1,55 @@
+import { failureKind, type FailureKind } from "@/lib/http";
+import { geocode } from "./geocode";
+import { GOOGLE_RADIUS_M, searchGoogle } from "./google";
+import { searchOsm } from "./osm";
+import { parseQuery } from "./parse-query";
+import type { Coordinates, NearbyResponse, ResolvedLocation } from "./types";
+
+export class PlaceNotFound extends Error {}
+export class NeedsLocation extends Error {}
+
+const WHY_BACKUP: Record<FailureKind, string> = {
+  not_configured: "Google Places is not set up on this server",
+  rate_limited: "The free Google Places limit for today is used up",
+  denied: "Google Places refused the request",
+  timeout: "Google Places took too long to answer",
+  unavailable: "Google Places is not responding",
+};
+
+export async function searchNearby(input: {
+  q: string;
+  coords?: Coordinates;
+  place?: string;
+  allowGoogle: boolean;
+}): Promise<NearbyResponse> {
+  const query = parseQuery(input.q);
+  // A place written in the request ("cafes in Adelaide") beats the location box.
+  const placeText = query.place ?? input.place;
+  let location: ResolvedLocation;
+  if (placeText) {
+    const found = await geocode(placeText.toLowerCase());
+    if (!found) throw new PlaceNotFound(placeText);
+    location = found;
+  } else if (input.coords) {
+    location = { ...input.coords, label: "Your location" };
+  } else {
+    throw new NeedsLocation();
+  }
+
+  const notices: string[] = [];
+  let reason: FailureKind = "rate_limited";
+  if (input.allowGoogle) {
+    try {
+      const places = await searchGoogle(query, location);
+      return { provider: "google", location, searchedFor: query.subject, radiusKm: GOOGLE_RADIUS_M / 1000, places, notices };
+    } catch (error) {
+      reason = failureKind(error);
+      if (reason !== "not_configured") console.warn("Google Places failed:", reason);
+    }
+  }
+
+  const { places, radiusM } = await searchOsm(query, location);
+  notices.push(`${WHY_BACKUP[reason]}, so these come from OpenStreetMap. Some businesses may be missing.`);
+  if (query.openNow) notices.push("OpenStreetMap cannot confirm what is open right now. Check the hours before you go.");
+  return { provider: "osm", location, searchedFor: query.subject, radiusKm: radiusM / 1000, places, notices };
+}
