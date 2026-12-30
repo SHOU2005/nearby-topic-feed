@@ -14,11 +14,19 @@ type Libraries = {
 };
 type GoogleGlobal = { maps: { importLibrary<K extends keyof Libraries>(name: K): Promise<Libraries[K]> } };
 
+/** Google reports a refused key or a used-up limit through one global function, not an error. */
+const REFUSED = "google-maps-refused";
+let refused = false;
+
 let loading: Promise<GoogleGlobal> | undefined;
 function loadGoogle(apiKey: string): Promise<GoogleGlobal> {
   loading ??= new Promise((resolve, reject) => {
     const scope = window as unknown as Record<string, unknown>;
     scope.onGoogleMapsReady = () => resolve(scope.google as GoogleGlobal);
+    scope.gm_authFailure = () => {
+      refused = true;
+      window.dispatchEvent(new Event(REFUSED));
+    };
     const script = document.createElement("script");
     script.src = `https://maps.googleapis.com/maps/api/js?${new URLSearchParams({ key: apiKey, v: "weekly", loading: "async", callback: "onGoogleMapsReady" })}`;
     script.onerror = () => {
@@ -45,7 +53,13 @@ export default function GoogleMap({ data, selectedId, onSelect, apiKey }: MapPro
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<GMap>(null);
   const markers = useRef(new Map<string, { marker: GMarker; el: HTMLElement; at: LatLng }>());
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(refused);
+
+  useEffect(() => {
+    const onRefused = () => setFailed(true);
+    window.addEventListener(REFUSED, onRefused);
+    return () => window.removeEventListener(REFUSED, onRefused);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
