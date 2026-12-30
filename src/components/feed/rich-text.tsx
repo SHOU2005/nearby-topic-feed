@@ -13,7 +13,7 @@ export function RichText({ text, onTopic }: { text: string; onTopic: (topic: str
       const short = url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
       return (
         <span key={index}>
-          <a href={url} target="_blank" rel="noreferrer" className="text-brand hover:underline">{short.length > 34 ? `${short.slice(0, 33)}…` : short}</a>
+          <a href={url} target="_blank" rel="noreferrer" className="text-brand underline underline-offset-2">{short.length > 34 ? `${short.slice(0, 33)}…` : short}</a>
           {part.slice(url.length)}
         </span>
       );
