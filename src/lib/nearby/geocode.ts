@@ -20,8 +20,9 @@ function oncePerSecond<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function viaNominatim(text: string): Promise<ResolvedLocation | null> {
+async function viaNominatim(text: string, within?: string): Promise<ResolvedLocation | null> {
   const params = new URLSearchParams({ q: text, format: "jsonv2", limit: "1", addressdetails: "1", "accept-language": "en" });
+  if (within) params.set("countrycodes", within);
   const hits = await oncePerSecond(() =>
     fetchJson<NominatimHit[]>(`https://nominatim.openstreetmap.org/search?${params}`, { timeoutMs: 6000, retries: 0 }),
   );
@@ -42,13 +43,17 @@ async function viaPhoton(text: string): Promise<ResolvedLocation | null> {
   return { lat, lng, label: shorten([name, city ?? state, country].filter(Boolean).join(", ")) };
 }
 
+/** "500032" is a real code in Hyderabad and in Taiwan, so a bare number needs a country. */
+export const isPostalCode = (text: string) => /^\d[\d\s-]{2,8}\d$/.test(text.trim());
+
 /** Place name to coordinates. Runs only when a search is submitted, never while typing. */
-export async function geocode(text: string): Promise<ResolvedLocation | null> {
+export async function geocode(text: string, postalCountry?: string): Promise<ResolvedLocation | null> {
   "use cache: remote";
   cacheLife("days");
   try {
-    return await viaNominatim(text);
+    return (postalCountry && (await viaNominatim(text, postalCountry))) || (await viaNominatim(text));
   } catch {
-    return await viaPhoton(text);
+    const country = postalCountry && new Intl.DisplayNames(["en"], { type: "region" }).of(postalCountry.toUpperCase());
+    return await viaPhoton([text, country].filter(Boolean).join(", "));
   }
 }

@@ -38,6 +38,19 @@ browser -> /api/feed   -> 4 sources at the same time, each cached and allowed to
 - Each outside service has its own file that returns one shared shape.
 - Google Places results are never cached and only appear on a Google map, as its terms require.
 
+## Why these sources
+
+| Source | Why | Limit to know about |
+| --- | --- | --- |
+| Google Places | Best coverage. OpenStreetMap had no plumbers within 10 km of Gachibowli, Google had 20 | 100 requests a day on the Demo Key |
+| OpenStreetMap | Free backup that needs no key | Uneven coverage, shared public servers |
+| YouTube | Most video, official API | 100 searches a day, so results are cached for an hour |
+| Mastodon | Open network, no login | Hashtags only, not full text |
+| Bluesky | Open network, no login | Only liked posts, because small topics attract spam |
+| Hacker News | Technology and startup links | Quiet on other topics |
+
+Not used: Instagram hashtag search needs Meta's app review, and Reddit refused requests without a login.
+
 ## Check it
 
 ```bash

@@ -6,6 +6,7 @@ type Label = { val: string };
 type Post = {
   uri: string;
   indexedAt: string;
+  likeCount?: number;
   author: { handle: string; displayName?: string; avatar?: string; labels?: Label[] };
   record: { text: string; createdAt: string; reply?: unknown };
   labels?: Label[];
@@ -24,6 +25,8 @@ export function toItems(posts: Post[], topics: string[]): FeedItem[] {
     const labelled = [...(p.labels ?? []), ...(p.author.labels ?? [])].length > 0;
     const about = [p.record.text, p.embed?.external?.title].join(" ");
     if (labelled || p.record.reply || !topics.some((t) => mentions(about, t))) return [];
+    // On small topics even "top" posts include search spam, which nobody has liked.
+    if (!p.likeCount) return [];
     // Top text-only posts are mostly jokes. Posts that carry a picture, video or link inform more.
     if (!p.embed?.images && !p.embed?.thumbnail && !p.embed?.external) return [];
 

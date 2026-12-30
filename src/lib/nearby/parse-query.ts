@@ -11,8 +11,9 @@ export type ParsedQuery = {
 const OPEN_NOW = /\b(open(ed)?( right)? now|currently open|still open|open|abhi khul[aie]|khul[aie])\b/gi;
 const NEAR_ME =
   /\b(near ?by|near(est)?( to)? me|close(st)? to me|around me|near here|around here|in my area|mere (paas|pass)|aas ?paas|paas (mein|me)|nearest|closest)\b/gi;
-const FILLER =
-  /\b(please|pls|find|show|get|search|look(ing)?|for|i|me|want|need|a|an|the|some|any|where|is|are|can|to|mujhe|chahiye|dikhao|batao)\b/gi;
+const FILLER = "(?:please|pls|find|show|get|search|look(?:ing)?|for|i|i'm|am|me|want|need|a|an|the|some|any|where|is|are|there|can|to|mujhe|chahiye|dikhao|batao)";
+/** Only at the two ends: "I need a mechanic for my bike" should stay "mechanic for my bike". */
+const FILLER_ENDS = new RegExp(`^(?:${FILLER}(?:\\s+|$))+|(?:(?:^|\\s+)${FILLER})+$`, "gi");
 const BEST = /\b(best|top|famous|good|highest rated|acch[aie])\b/i;
 
 const tidy = (text: string) => text.replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
@@ -32,7 +33,7 @@ export function parseQuery(raw: string): ParsedQuery {
     place = tidy(named[2]);
   }
 
-  const withoutFiller = tidy(text.replace(FILLER, " "));
+  const withoutFiller = tidy(text.replace(FILLER_ENDS, " "));
   return {
     subject: withoutFiller || text || input,
     ...(place ? { place } : {}),

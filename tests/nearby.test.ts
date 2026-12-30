@@ -4,6 +4,7 @@ import { matchCategory } from "@/lib/nearby/categories";
 import { distanceM } from "@/lib/nearby/geo";
 import { toPlaces as fromGoogle } from "@/lib/nearby/google";
 import { buildOverpassQuery, safeTerm, toPlaces as fromOsm } from "@/lib/nearby/osm";
+import { isPostalCode } from "@/lib/nearby/geocode";
 import { parseQuery } from "@/lib/nearby/parse-query";
 
 const origin = { lat: 17.4435, lng: 78.3772 };
@@ -14,11 +15,19 @@ describe("parseQuery", () => {
     ["Find me the nearest ATM", { subject: "ATM", openNow: false }],
     ["cafes in Adelaide", { subject: "cafes", place: "Adelaide", openNow: false }],
     ["pharmacy open now in Banjara Hills, Hyderabad", { subject: "pharmacy", place: "Banjara Hills Hyderabad", openNow: true }],
+    ["I need a mechanic for my bike", { subject: "mechanic for my bike" }],
+    ["where can I find a quiet place to work", { subject: "quiet place to work" }],
+    ["AC repair wala chahiye", { subject: "AC repair wala" }],
     ["mere paas dawai ki dukaan khuli", { subject: "dawai ki dukaan", openNow: true }],
   ])("%s", (raw, expected) => expect(parseQuery(raw)).toMatchObject(expected));
 
   it("does not invent a place", () => expect(parseQuery("plumber around me").place).toBeUndefined());
   it("notices when quality matters", () => expect(parseQuery("best biryani near me").wantsBest).toBe(true));
+});
+
+describe("isPostalCode", () => {
+  it.each([["500032", true], ["5000", true], ["Sector 62", false], ["Gachibowli 500032", false], ["12", false]])("%s: %s", (text, expected) =>
+    expect(isPostalCode(text)).toBe(expected));
 });
 
 describe("matchCategory", () => {

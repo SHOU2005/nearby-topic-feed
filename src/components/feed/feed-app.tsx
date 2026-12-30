@@ -10,6 +10,7 @@ import { timeAgo } from "@/lib/time";
 import { useApi } from "@/lib/use-api";
 import { FeedCard } from "./feed-card";
 import { SOURCE_NAMES, SourceMark, WHY_MISSING } from "./sources";
+import { WhyTheseSources } from "./why-these-sources";
 
 const START_TOPIC = "ai";
 const IDEAS = ["robotics", "climate", "cricket", "startups", "space"];
@@ -133,6 +134,7 @@ function Feed({ topics }: { topics: string[] }) {
         <button type="button" onClick={() => setVersion((n) => n + 1)} disabled={loading} className="mt-2 hidden min-h-10 items-center gap-2 font-semibold text-brand underline-offset-4 hover:underline disabled:opacity-50 lg:inline-flex">
           <Icon name="refresh" /> Refresh feed
         </button>
+        <WhyTheseSources />
       </aside>
 
       <section aria-label="Feed" aria-busy={loading} className="max-w-2xl max-lg:mx-auto max-lg:mt-6">

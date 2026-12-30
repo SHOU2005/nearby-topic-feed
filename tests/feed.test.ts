@@ -75,12 +75,13 @@ describe("text helpers", () => {
 
 describe("source rules", () => {
   const post = {
-    uri: "at://did:plc:x/app.bsky.feed.post/abc", indexedAt: "2026-12-30T10:00:00Z",
+    uri: "at://did:plc:x/app.bsky.feed.post/abc", likeCount: 4, indexedAt: "2026-12-30T10:00:00Z",
     author: { handle: "a.example" }, record: { text: "AI news", createdAt: "2027-01-05T00:00:00Z" },
     embed: { external: { uri: "https://news.example", title: "AI" } },
   };
   it("Bluesky: respects labels and corrects future dates", () => {
     expect(fromBluesky([{ ...post, author: { handle: "a.example", labels: [{ val: "!no-unauthenticated" }] } }], ["ai"])).toEqual([]);
+    expect(fromBluesky([{ ...post, likeCount: 0 }], ["ai"])).toEqual([]);
     const [shown] = fromBluesky([post], ["ai"]);
     expect(shown.publishedAt).toBe(post.indexedAt);
     expect(shown.url).toBe("https://bsky.app/profile/a.example/post/abc");

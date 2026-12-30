@@ -1,5 +1,5 @@
 import { failureKind, type FailureKind } from "@/lib/http";
-import { geocode } from "./geocode";
+import { geocode, isPostalCode } from "./geocode";
 import { GOOGLE_RADIUS_M, searchGoogle } from "./google";
 import { searchOsm } from "./osm";
 import { parseQuery } from "./parse-query";
@@ -23,13 +23,15 @@ export async function searchNearby(input: {
   fromMap?: boolean;
   place?: string;
   allowGoogle: boolean;
+  /** Two letters, from the visitor's network. Decides which country a postal code belongs to. */
+  country: string;
 }): Promise<NearbyResponse> {
   const query = parseQuery(input.q);
   // A place written in the request ("cafes in Adelaide") beats the location box.
   const placeText = query.place ?? input.place;
   let location: ResolvedLocation;
   if (placeText) {
-    const found = await geocode(placeText.toLowerCase());
+    const found = await geocode(placeText.toLowerCase(), isPostalCode(placeText) ? input.country : undefined);
     if (!found) throw new PlaceNotFound(placeText);
     location = found;
   } else if (input.coords) {

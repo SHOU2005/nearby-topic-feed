@@ -31,6 +31,8 @@ export async function GET(request: Request) {
       place,
       coords: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
       fromMap: from === "map",
+      // Vercel adds this header. India is the fallback, because that is where the first users are.
+      country: request.headers.get("x-vercel-ip-country")?.toLowerCase() || "in",
       // One visitor should not be able to use up the shared daily Google allowance.
       allowGoogle: allow(`google:${visitor}`, 25, 60 * 60_000),
     });

@@ -68,5 +68,12 @@ export async function fetchMastodon(topics: string[]): Promise<FeedItem[]> {
         : Promise.resolve([]);
     }),
   );
-  return toItems(perTopic.flat(), topics);
+  return toItems(
+    perTopic.flatMap((statuses, i) => {
+      // A hashtag cannot hold "+" or ".", so "C++" becomes #c. Then the words must name the topic.
+      const lostSymbols = /[+.]/.test(topics[i]);
+      return lostSymbols ? statuses.filter((s) => isAbout(s, [topics[i]])) : statuses;
+    }),
+    topics,
+  );
 }
