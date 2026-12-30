@@ -33,7 +33,7 @@ export function toItems(videos: VideoResult["items"], topics: string[]): FeedIte
     })
     .map((v) => {
       const { thumbnails: t, ...s } = v.snippet;
-      const thumb = t.maxres ?? t.standard ?? t.high ?? t.medium ?? t.default;
+      const thumb = t.standard ?? t.high ?? t.medium ?? t.default;
       return {
         id: `youtube:${v.id}`,
         source: "youtube",

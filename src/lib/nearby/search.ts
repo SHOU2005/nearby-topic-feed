@@ -35,25 +35,26 @@ export async function searchNearby(input: {
     if (!found) throw new PlaceNotFound(placeText);
     location = found;
   } else if (input.coords) {
-    location = { ...input.coords, label: input.fromMap ? "the middle of the map" : "Your location" };
+    location = { ...input.coords, label: input.fromMap ? "the middle of the map" : "your location" };
   } else {
     throw new NeedsLocation();
   }
 
   const notices: string[] = [];
-  let reason: FailureKind = "rate_limited";
+  let why = "You have used this hour's share of Google searches on this prototype";
   if (input.allowGoogle) {
     try {
       const places = await searchGoogle(query, location);
       return { provider: "google", location, searchedFor: query.subject, openNow: query.openNow, radiusKm: GOOGLE_RADIUS_M / 1000, places, notices };
     } catch (error) {
-      reason = failureKind(error);
+      const reason = failureKind(error);
+      why = WHY_BACKUP[reason];
       if (reason !== "not_configured") console.warn("Google Places failed:", reason);
     }
   }
 
   const { places, radiusM } = await searchOsm(query, location);
-  notices.push(`${WHY_BACKUP[reason]}, so these come from OpenStreetMap. Some businesses may be missing.`);
+  notices.push(`${why}, so these come from OpenStreetMap. Some businesses may be missing.`);
   if (query.openNow) notices.push("OpenStreetMap cannot confirm what is open right now. Check the hours before you go.");
   return { provider: "osm", location, searchedFor: query.subject, openNow: query.openNow, radiusKm: radiusM / 1000, places, notices };
 }

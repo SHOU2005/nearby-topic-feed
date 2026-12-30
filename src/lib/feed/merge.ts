@@ -1,6 +1,7 @@
 import type { FeedItem } from "./types";
 
 const PER_SOURCE = 25;
+const MAX_AGE_MS = 7 * 86_400_000;
 /** Stops one very active account from taking over a source. */
 const PER_CREATOR = 3;
 
@@ -20,7 +21,7 @@ export function mergeFeeds(lists: FeedItem[][], now = Date.now()): FeedItem[] {
     items
       .filter((item) => {
         const time = Date.parse(item.publishedAt);
-        if (Number.isNaN(time) || time > now + 60_000) return false;
+        if (Number.isNaN(time) || time > now + 60_000 || time < now - MAX_AGE_MS) return false;
         const keys = [item.id, item.link?.url, wording(item)].filter((k): k is string => Boolean(k));
         if (keys.some((k) => seen.has(k))) return false;
         keys.forEach((k) => seen.add(k));

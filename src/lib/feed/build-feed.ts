@@ -37,10 +37,14 @@ async function loadSource(source: Source, topics: string[]): Promise<Loaded> {
   }
 }
 
-export async function buildFeed(topics: string[]): Promise<FeedResponse> {
+export async function buildFeed(topics: string[], allowYouTube: boolean): Promise<FeedResponse> {
   // Sorted, so "ai, robots" and "robots, ai" share one cache entry.
   const key = [...topics].sort();
-  const loaded = await Promise.all(SOURCES.map((source) => loadSource(source, key)));
+  const loaded = await Promise.all(
+    SOURCES.map((source): Promise<Loaded> | Loaded =>
+      source === "youtube" && !allowYouTube ? { ok: false, reason: "rate_limited" } : loadSource(source, key),
+    ),
+  );
   return {
     topics,
     items: mergeFeeds(loaded.map((l) => (l.ok ? l.items : []))),

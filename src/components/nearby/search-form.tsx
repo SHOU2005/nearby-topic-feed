@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { withoutPlace } from "@/lib/nearby/parse-query";
 
 export type Search = {
   q: string;
@@ -30,19 +31,42 @@ type Props = {
 export function SearchForm({ search, lastArea, onSearch }: Props) {
   const hasCoords = Boolean(search.lat && search.lng);
   const here = search.from === "map" ? "Map area" : "Your location";
+  const area = search.place || (hasCoords ? here : "");
   const [q, setQ] = useState(search.q);
-  const [place, setPlace] = useState(search.place || (hasCoords ? here : ""));
+  const [place, setPlace] = useState(area);
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string>();
 
+  // A new search, or Back, fills the boxes again. The boxes themselves stay, so focus is not lost.
+  const searchKey = JSON.stringify(search);
+  const [filledFrom, setFilledFrom] = useState(searchKey);
+  if (filledFrom !== searchKey) {
+    setFilledFrom(searchKey);
+    setQ(search.q);
+    setPlace(area);
+    setLocating(false);
+    setProblem(undefined);
+  }
+
+  /** Finding a location can take seconds. By then the text may have changed, or the page may be gone. */
+  const latest = useRef({ q: search.q, searchKey, gone: false });
+  useEffect(() => {
+    latest.current = { q, searchKey, gone: false };
+    return () => {
+      latest.current.gone = true;
+    };
+  }, [q, searchKey]);
+
   function submit(text: string) {
-    const area = place.trim() || (hasCoords ? here : (lastArea ?? ""));
+    const where = place.trim() || (hasCoords ? here : (lastArea ?? ""));
+    // "Biryani in Gachibowli" plus a newly typed area means the new area.
+    const what = place.trim() && place !== area ? withoutPlace(text.trim()) : text.trim();
     if (text.trim().length < 2) return setProblem("Type what you are looking for.");
     setProblem(undefined);
     onSearch(
-      area === here && hasCoords
-        ? { ...search, q: text.trim(), place: "" }
-        : { q: text.trim(), place: area, lat: "", lng: "" },
+      where === here && hasCoords
+        ? { ...search, q: what, place: "" }
+        : { q: what, place: where, lat: "", lng: "" },
     );
   }
 
@@ -52,14 +76,17 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
     setProblem(undefined);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if (latest.current.gone || latest.current.searchKey !== searchKey) return;
         setLocating(false);
         // Four decimals is about 11 m: accurate enough here, and less exact than the raw position.
         const lat = coords.latitude.toFixed(4);
         const lng = coords.longitude.toFixed(4);
-        if (lat === search.lat && lng === search.lng && !search.from) return setPlace(here);
-        onSearch({ q: q.trim(), place: "", lat, lng });
+        const what = withoutPlace(latest.current.q.trim());
+        if (lat === search.lat && lng === search.lng && !search.from && what === search.q) return setPlace(here);
+        onSearch({ q: what, place: "", lat, lng });
       },
       (failure) => {
+        if (latest.current.gone || latest.current.searchKey !== searchKey) return;
         setLocating(false);
         setProblem(geolocationMessage(failure));
       },
@@ -75,7 +102,7 @@ export function SearchForm({ search, lastArea, onSearch }: Props) {
           submit(q);
         }}
       >
-        <div className="divide-y divide-line rounded-xl border border-line bg-surface focus-within:border-brand">
+        <div className="divide-y divide-line rounded-xl border border-line bg-surface focus-within:border-brand focus-within:ring-1 focus-within:ring-brand">
           <div className="flex items-center gap-3 pl-3 text-muted">
             <Icon name="search" className="size-5" />
             <input

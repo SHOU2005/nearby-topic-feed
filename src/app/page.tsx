@@ -23,6 +23,7 @@ export default function Home() {
           </li>
         ))}
       </ul>
+      <p className="mt-8 text-sm text-muted"><Link href="/privacy" className="underline underline-offset-4">Terms and privacy</Link></p>
     </main>
   );
 }

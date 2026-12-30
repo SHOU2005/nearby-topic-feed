@@ -42,6 +42,18 @@ export function NearbyApp() {
   const [sortBy, setSortBy] = useState<SortBy | null>(null);
   const [openOnly, setOpenOnly] = useState(false);
 
+  // Any new address, including Back and Forward, starts clean.
+  const address = params.toString();
+  const [shownAddress, setShownAddress] = useState(address);
+  if (shownAddress !== address) {
+    setShownAddress(address);
+    setSelectedId(undefined);
+    setHoveredId(undefined);
+    setMoved(undefined);
+    // "Search this area" is pressed on the map, so it stays open for the answer.
+    setMapOpen(mapOpen && search.from === "map");
+  }
+
   const url = search.q
     ? `/api/nearby?${new URLSearchParams(Object.entries(search).filter(([, value]) => value))}`
     : null;
@@ -54,11 +66,7 @@ export function NearbyApp() {
     [shown, sortBy, openOnly],
   );
 
-  function run(next: Search, keepMap = false) {
-    setSelectedId(undefined);
-    setHoveredId(undefined);
-    setMoved(undefined);
-    setMapOpen(keepMap);
+  function run(next: Search) {
     if (JSON.stringify({ ...search, ...next, from: next.from ?? "" }) === JSON.stringify(search)) setRetry((n) => n + 1);
     else writeUrl(next);
   }
@@ -67,7 +75,7 @@ export function NearbyApp() {
     if (!moved || !shown) return;
     // The understood request, because "biryani in Gachibowli" would jump back to Gachibowli.
     const q = shown.openNow ? `${shown.searchedFor} open now` : shown.searchedFor;
-    run({ q, place: "", lat: moved.lat.toFixed(4), lng: moved.lng.toFixed(4), from: "map" }, true);
+    run({ q, place: "", lat: moved.lat.toFixed(4), lng: moved.lng.toFixed(4), from: "map" });
   }
 
   function openMap() {
@@ -80,6 +88,9 @@ export function NearbyApp() {
     if (!isWide) openMap();
   }
 
+  const mapShown = mapOpen && Boolean(visible);
+  const mapMessage = error ?? (data && visible?.places.length === 0 ? "Nothing found in this area." : undefined);
+
   const selectedIndex = visible?.places.findIndex((p) => p.id === selectedId) ?? -1;
 
   return (
@@ -87,8 +98,7 @@ export function NearbyApp() {
       <div className="lg:overflow-y-auto lg:border-r lg:border-line lg:bg-surface">
         <div className="px-4 py-5 lg:px-6">
           <h1 className="sr-only">Nearby</h1>
-          {/* A new URL resets the text boxes, for example after pressing Back. */}
-          <SearchForm key={params.toString()} search={search} lastArea={shown?.location.label} onSearch={run} />
+          <SearchForm search={search} lastArea={shown?.location.label} onSearch={run} />
         </div>
 
         <section aria-label="Results" aria-busy={loading}>
@@ -144,7 +154,7 @@ export function NearbyApp() {
       )}
 
       {/* Hidden with visibility, not display, so the map keeps its size and can fit new results. */}
-      <div className={`relative max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:bg-surface ${mapOpen ? "" : "max-lg:invisible"}`}>
+      <div className={`relative max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:bg-surface ${mapShown ? "" : "max-lg:invisible"}`}>
         {visible && (isWide || mapUsed) && (
           <div className={`h-full transition-opacity ${loading || error ? "opacity-50" : ""}`}>
             <PlacesMap data={visible} selectedId={selectedId} hoveredId={hoveredId} onSelect={setSelectedId} onMoved={setMoved} />
@@ -157,11 +167,12 @@ export function NearbyApp() {
         )}
         {!visible && !loading && <div className="hidden h-full lg:block"><Intro onSearch={run} /></div>}
 
-        {mapOpen && visible && (
+        {mapShown && visible && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 grid justify-items-center gap-3 p-4 pb-8 lg:hidden">
             <button type="button" onClick={() => setMapOpen(false)} className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper shadow-lg">
               <Icon name="list" className="size-5" /> List
             </button>
+            {mapMessage && <p role="status" className="pointer-events-auto rounded-xl bg-surface px-5 py-3 font-semibold shadow-lg">{mapMessage}</p>}
             {selectedIndex >= 0 && (
               <ul className="pointer-events-auto w-full max-w-lg overflow-hidden rounded-2xl bg-surface shadow-lg">
                 <PlaceRow

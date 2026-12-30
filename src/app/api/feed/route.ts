@@ -14,5 +14,7 @@ export async function GET(request: Request) {
   if (!allow(`feed:${visitor}`, 30, 60_000)) {
     return fail(429, { error: "too_many_requests", message: "That was a lot of searches. Wait a minute and try again." });
   }
-  return Response.json(await buildFeed(topics), { headers: { "Cache-Control": "no-store" } });
+  // YouTube allows 100 searches a day for everyone together, so one visitor gets a share.
+  const allowYouTube = allow(`youtube:${visitor}`, 30, 60 * 60_000);
+  return Response.json(await buildFeed(topics, allowYouTube), { headers: { "Cache-Control": "no-store" } });
 }

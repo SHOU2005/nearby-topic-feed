@@ -8,6 +8,7 @@ export function WhyTheseSources() {
         <p><b className="text-ink">Mastodon</b> and <b className="text-ink">Bluesky</b> are open social networks with public access.</p>
         <p><b className="text-ink">Hacker News</b> adds technology and startup links.</p>
         <p><b className="text-ink">Not included:</b> Instagram needs Meta to approve the app first, and Reddit refused requests without a login.</p>
+        <p>By using this feed you agree to the <a className="underline" href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.</p>
       </div>
     </details>
   );

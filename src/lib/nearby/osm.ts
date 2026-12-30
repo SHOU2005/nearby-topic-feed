@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { fetchJson, SourceError } from "@/lib/http";
 import { matchCategory } from "./categories";
 import { distanceM } from "./geo";
-import type { ParsedQuery } from "./parse-query";
+import { BEST, type ParsedQuery } from "./parse-query";
 import type { Coordinates, Place } from "./types";
 
 type OsmElement = {
@@ -27,11 +27,12 @@ export const safeTerm = (text: string) =>
 export function buildOverpassQuery(subject: string, at: Coordinates, radiusM: number): string | null {
   const around = `(around:${radiusM},${at.lat},${at.lng})`;
   const category = matchCategory(subject);
-  const term = safeTerm(subject);
+  // Nobody maps a shop as "best", so quality words would only hide real matches.
+  const term = safeTerm(subject.replace(BEST, " "));
   if (!category && term.length < 3) return null;
   const filters = category
     ? category.tags.map(([k, v]) => `nwr${around}["${k}"="${v}"];`)
-    : BUSINESS_KEYS.map((k) => `nwr${around}["${k}"]["name"~"${term}",i];`);
+    : [...BUSINESS_KEYS.map((k) => `nwr${around}["${k}"]["name"~"${term}",i];`), `nwr${around}["cuisine"~"${term.replace(/ /g, "_")}",i];`];
   return `[out:json][timeout:12];(${filters.join("")});out center tags 150;`;
 }
 
@@ -84,16 +85,19 @@ export function toPlaces(elements: OsmElement[], origin: Coordinates, categoryLa
 async function runOverpass(query: string): Promise<OsmElement[]> {
   "use cache: remote";
   cacheLife("hours");
-  let lastError: unknown;
+  const deadline = Date.now() + 20_000;
+  let lastError: unknown = new SourceError("timeout", "Overpass took too long");
   // Two rounds: a busy public server often recovers within a couple of seconds.
   for (const [attempt, server] of [...SERVERS, ...SERVERS].entries()) {
     if (attempt === SERVERS.length) await new Promise((done) => setTimeout(done, 2000));
+    const timeoutMs = Math.min(14_000, deadline - Date.now());
+    if (timeoutMs < 2000) break;
     try {
       const result = await fetchJson<{ elements: OsmElement[]; remark?: string }>(server, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ data: query }).toString(),
-        timeoutMs: 14_000,
+        timeoutMs,
         retries: 0,
       });
       // On timeout Overpass returns 200 with partial data and an explanation in "remark".
@@ -112,7 +116,11 @@ export async function searchOsm(query: ParsedQuery, origin: Coordinates): Promis
   const label = matchCategory(query.subject)?.label;
   let best: { places: Place[]; radiusM: number } = { places: [], radiusM: RADII_M[0] };
 
+  const started = Date.now();
+
   for (const radiusM of RADII_M) {
+    // A few close results now are better than a longer wait for a wider search.
+    if (best.places.length > 0 && Date.now() - started > 12_000) return best;
     const overpassQuery = buildOverpassQuery(query.subject, rounded, radiusM);
     if (!overpassQuery) return best;
     try {

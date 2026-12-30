@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
@@ -19,7 +20,7 @@ const PAGE = 20;
 export function FeedApp() {
   const params = useSearchParams();
   const topics = parseTopics(params.get("topics") ?? START_TOPIC);
-  return <Feed key={topics.join(",")} topics={topics.length > 0 ? topics : [START_TOPIC]} />;
+  return <Feed topics={topics.length > 0 ? topics : [START_TOPIC]} />;
 }
 
 function setTopics(topics: string[]) {
@@ -35,6 +36,19 @@ function Feed({ topics }: { topics: string[] }) {
   const [only, setOnly] = useState<Source | null>(null);
   const [shown, setShown] = useState(PAGE);
   const [version, setVersion] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // New topics start a fresh feed. The text box stays, so keyboard focus is not lost.
+  const topicsKey = topics.join(",");
+  const [shownTopics, setShownTopics] = useState(topicsKey);
+  if (shownTopics !== topicsKey) {
+    setShownTopics(topicsKey);
+    setDraft("");
+    setHint(undefined);
+    setOnly(null);
+    setShown(PAGE);
+  }
+
   const { data, error, loading } = useApi<FeedResponse>(`/api/feed?${new URLSearchParams({ topics: topics.join(",") })}`, version);
 
   function add(raw: string) {
@@ -44,12 +58,21 @@ function Feed({ topics }: { topics: string[] }) {
     setTopics([...topics, ...added]);
   }
 
+  /** From a hashtag deep in the feed, so the reader goes back to the top of the new one. */
+  function openTopic(raw: string) {
+    const next = parseTopics(raw);
+    if (next.length > 0 && next.join(",") !== topicsKey) setTopics(next);
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "center" });
+  }
+
   function filter(source: Source | null) {
     setOnly(source);
     setShown(PAGE);
   }
 
   const items = data?.items.filter((item) => !only || item.source === only) ?? [];
+  const allFailed = data?.sources.every((s) => !s.ok) ?? false;
   const missing = data?.sources.filter((s) => !s.ok) ?? [];
   const related = useMemo(() => relatedTopics(data?.items ?? [], topics), [data, topics]);
   const checked = data?.sources.flatMap((s) => (s.ok ? [s.fetchedAt] : [])).sort()[0];
@@ -76,7 +99,7 @@ function Feed({ topics }: { topics: string[] }) {
           }}
         >
           <label htmlFor="topic" className="font-semibold">Follow a topic</label>
-          <div className="mt-2 flex items-center rounded-xl border border-line bg-surface pr-1 pl-3 focus-within:border-brand">
+          <div className="mt-2 flex items-center rounded-xl border border-line bg-surface pr-1 pl-3 focus-within:border-brand focus-within:ring-1 focus-within:ring-brand">
             <input
               id="topic"
               value={draft}
@@ -135,11 +158,12 @@ function Feed({ topics }: { topics: string[] }) {
           <Icon name="refresh" /> Refresh feed
         </button>
         <WhyTheseSources />
+        <Link href="/privacy" className="hidden min-h-10 items-center text-sm text-muted underline underline-offset-4 lg:inline-flex">Terms and privacy</Link>
       </aside>
 
       <section aria-label="Feed" aria-busy={loading} className="max-w-2xl max-lg:mx-auto max-lg:mt-6">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="font-display text-3xl font-semibold text-balance">Latest on {topics.map(display).join(", ")}</h1>
+          <h1 ref={heading} tabIndex={-1} className="font-display text-3xl outline-none font-semibold text-balance">Latest on {topics.map(display).join(", ")}</h1>
           <button type="button" aria-label="Refresh feed" onClick={() => setVersion((n) => n + 1)} disabled={loading} className="grid size-11 shrink-0 place-items-center rounded-full text-brand hover:bg-brand-soft disabled:opacity-50 lg:hidden">
             <Icon name="refresh" className="size-5" />
           </button>
@@ -162,12 +186,18 @@ function Feed({ topics }: { topics: string[] }) {
 
         <div className="mt-5">
           {loading && <Placeholder />}
-          {data && items.length === 0 && (
+          {allFailed && (
+            <div className="rounded-xl border border-line bg-surface p-6">
+              <p>None of the sources answered. This is on our side or theirs, not your topic.</p>
+              <button type="button" onClick={() => setVersion((n) => n + 1)} className="mt-1 min-h-10 font-semibold text-brand underline">Try again</button>
+            </div>
+          )}
+          {data && !allFailed && items.length === 0 && (
             <p className="rounded-xl border border-line bg-surface p-6 text-muted">Nothing from the last 7 days matches. Try a broader topic, or a single word.</p>
           )}
           <ol className="space-y-4">
-            {items.slice(0, shown).map((item) => (
-              <li key={item.id}><FeedCard item={item} onTopic={(topic) => setTopics([topic])} /></li>
+            {items.slice(0, shown).map((item, index) => (
+              <li key={item.id}><FeedCard item={item} onTopic={openTopic} first={index < 2} /></li>
             ))}
           </ol>
           {hasMore && (
@@ -175,7 +205,9 @@ function Feed({ topics }: { topics: string[] }) {
               Show more
             </button>
           )}
-          {data && items.length > 0 && !hasMore && <p className="py-8 text-center text-muted">You are up to date.</p>}
+          {data && items.length > 0 && !hasMore && (
+            <p className="py-8 text-center text-muted">You are up to date. <Link href="/privacy" className="underline">Terms and privacy</Link></p>
+          )}
         </div>
       </section>
     </main>

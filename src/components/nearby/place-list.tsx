@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Icon, Star } from "@/components/icons";
 import type { NearbyResponse, Place } from "@/lib/nearby/types";
@@ -26,11 +27,11 @@ export function PlaceList({ data, selectedId, onSelect, onHover }: Props) {
       </ol>
       <p className="px-4 py-4 text-sm text-muted lg:px-6">
         {data.provider === "google" ? (
-          <>Listings from <span translate="no">Google Maps</span></>
+          <>Listings from <span translate="no">Google Maps</span>. Area lookup © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></>
         ) : (
           <>Listings © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></>
         )}
-        . Distances are in a straight line.
+        . Distances are in a straight line. <Link className="underline" href="/privacy">Terms and privacy</Link>
       </p>
     </>
   );

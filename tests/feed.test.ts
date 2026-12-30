@@ -30,6 +30,10 @@ describe("parseTopics", () => {
   it.each([
     ["latest AI updates", ["ai"]],
     ["#AI #Robotics", ["ai", "robotics"]],
+    ["New York", ["new york"]],
+    ["video games", ["video games"]],
+    ["fake news", ["fake news"]],
+    ["latest news on climate", ["climate"]],
     ["climate change, solar, climate change", ["climate change", "solar"]],
     ["news", ["news"]],
     ["a1, b2, c3, d4", ["a1", "b2", "c3"]],
@@ -47,6 +51,8 @@ describe("mergeFeeds", () => {
     const link = { url: "https://news.example/a", title: "A" };
     expect(mergeFeeds([[item("bluesky", "1", 1, { link })], [item("hackernews", "2", 2, { link })]], now)).toHaveLength(1);
   });
+  it("drops posts older than 7 days", () =>
+    expect(mergeFeeds([[item("mastodon", "old", 24 * 8), item("mastodon", "fresh", 24 * 6)]], now).map((i) => i.id)).toEqual(["mastodon:fresh"]));
   it("drops future and broken dates", () =>
     expect(mergeFeeds([[item("bluesky", "1", -5), item("bluesky", "2", 1, { publishedAt: "?" })]], now)).toEqual([]));
   it("limits one creator to three posts", () => {

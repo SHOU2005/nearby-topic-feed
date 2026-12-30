@@ -16,14 +16,14 @@ function clock(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
-export function FeedCard({ item, onTopic }: { item: FeedItem; onTopic: (topic: string) => void }) {
+export function FeedCard({ item, onTopic, first }: { item: FeedItem; onTopic: (topic: string) => void; first: boolean }) {
   const source = SOURCE_NAMES[item.source];
   // Links get a small picture beside the text. Videos and photos are the content, so they lead.
   const compact = item.kind === "link";
   const action = "inline-flex min-h-10 max-w-full items-center gap-1.5 font-semibold text-brand underline-offset-4 hover:underline";
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-surface">
-      {!compact && <Media item={item} />}
+      {!compact && <Media item={item} first={first} />}
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <Avatar item={item} />
@@ -73,7 +73,8 @@ function Avatar({ item }: { item: FeedItem }) {
   return <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft font-semibold text-brand">{[...item.creator.name][0]?.toUpperCase()}</span>;
 }
 
-function Media({ item }: { item: FeedItem }) {
+/** Pictures near the top load at once. The rest wait until they are close to the screen. */
+function Media({ item, first }: { item: FeedItem; first: boolean }) {
   const [playing, setPlaying] = useState(false);
   const [broken, setBroken] = useState(false);
   if (!item.image || broken) return null;
@@ -85,14 +86,14 @@ function Media({ item }: { item: FeedItem }) {
         title={item.title}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         referrerPolicy="strict-origin-when-cross-origin"
-        className="aspect-video w-full"
+        className="aspect-video min-h-[200px] w-full"
       />
     );
   }
 
   const picture = (
     // eslint-disable-next-line @next/next/no-img-element -- hosts are unknown in advance, so next/image cannot list them
-    <img src={item.image.url} alt={item.image.alt} loading="lazy" onError={() => setBroken(true)} className={`aspect-video w-full bg-line ${item.kind === "video" ? "object-cover" : "object-contain"}`} />
+    <img src={item.image.url} alt={item.image.alt} loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} onError={() => setBroken(true)} className={`aspect-video w-full bg-line ${item.kind === "video" ? "object-cover" : "object-contain"}`} />
   );
   if (item.kind !== "video") return picture;
 

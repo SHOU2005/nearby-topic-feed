@@ -10,7 +10,7 @@ export const SOURCE_NAMES: Record<Source, string> = {
 
 export const WHY_MISSING: Record<FailureKind, string> = {
   not_configured: "is not set up on this server",
-  rate_limited: "has reached its free limit for now",
+  rate_limited: "is at its limit for now, so try it again in an hour",
   denied: "refused the request",
   timeout: "took too long to answer",
   unavailable: "is not responding",

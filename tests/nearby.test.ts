@@ -5,7 +5,7 @@ import { distanceM } from "@/lib/nearby/geo";
 import { toPlaces as fromGoogle } from "@/lib/nearby/google";
 import { buildOverpassQuery, safeTerm, toPlaces as fromOsm } from "@/lib/nearby/osm";
 import { isPostalCode } from "@/lib/nearby/geocode";
-import { parseQuery } from "@/lib/nearby/parse-query";
+import { parseQuery, withoutPlace } from "@/lib/nearby/parse-query";
 
 const origin = { lat: 17.4435, lng: 78.3772 };
 
@@ -18,10 +18,22 @@ describe("parseQuery", () => {
     ["I need a mechanic for my bike", { subject: "mechanic for my bike" }],
     ["where can I find a quiet place to work", { subject: "quiet place to work" }],
     ["AC repair wala chahiye", { subject: "AC repair wala" }],
+    ["cafes in Adelaide with wifi", { subject: "cafes with wifi", place: "Adelaide" }],
+    ["dentist in Hyderabad for kids", { subject: "dentist for kids", place: "Hyderabad" }],
+    ["doctor available at 9 pm in Hyderabad", { subject: "doctor available at 9 pm", place: "Hyderabad" }],
     ["mere paas dawai ki dukaan khuli", { subject: "dawai ki dukaan", openNow: true }],
   ])("%s", (raw, expected) => expect(parseQuery(raw)).toMatchObject(expected));
 
-  it("does not invent a place", () => expect(parseQuery("plumber around me").place).toBeUndefined());
+  it.each(["plumber around me", "pharmacy open at night", "places to eat in the evening", "restaurants near the airport", "cafe near the station"])(
+    "does not invent a place: %s",
+    (raw) => expect(parseQuery(raw).place).toBeUndefined(),
+  );
+  it("does not read opening hours at night as open now", () => expect(parseQuery("pharmacy open at night").openNow).toBe(false));
+  it("drops the named place when the visitor picks another area", () => {
+    expect(withoutPlace("Best biryani in Gachibowli, Hyderabad")).toBe("Best biryani");
+    expect(withoutPlace("Pharmacy open now in Sector 48, Gurugram")).toBe("Pharmacy open now");
+    expect(withoutPlace("plumber near me")).toBe("plumber near me");
+  });
   it("notices when quality matters", () => expect(parseQuery("best biryani near me").wantsBest).toBe(true));
 });
 
@@ -45,6 +57,11 @@ describe("Overpass query", () => {
   it("strips characters that could change the query", () => {
     expect(safeTerm('x"];node(1);out;//')).not.toMatch(/["[\];()/]/);
     expect(buildOverpassQuery('foo"](1)', origin, 2000)).toContain('["name"~"foo 1",i]');
+  });
+  it("ignores quality words and also looks at the kind of food", () => {
+    const query = buildOverpassQuery("Best biryani", origin, 2000);
+    expect(query).toContain('["name"~"biryani",i]');
+    expect(query).toContain('["cuisine"~"biryani",i]');
   });
   it("asks for the tag when the category is known", () =>
     expect(buildOverpassQuery("pharmacies", origin, 2000)).toContain('["amenity"="pharmacy"]'));
